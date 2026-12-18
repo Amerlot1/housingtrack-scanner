@@ -97,8 +97,19 @@ def extract_numbers(pattern, text):
 
 def extract_signals(text):
     lowered = text.lower()
-    available = [p for p in AVAILABLE_PATTERNS if re.search(p, lowered)]
     waitlist = [p for p in WAITLIST_PATTERNS if re.search(p, lowered)]
+
+    # Avoid treating negated vacancy language ("no units available") as a
+    # positive availability signal. Search for positive signals after removing
+    # only the explicit negative phrases, preserving any separate positive
+    # signals elsewhere on the page.
+    availability_text = re.sub(
+        r"\b(?:no\s+units?\s+available|no\s+availability|fully\s+occupied|"
+        r"not\s+currently\s+accepting|not\s+currently\s+available)\b",
+        " ",
+        lowered,
+    )
+    available = [p for p in AVAILABLE_PATTERNS if re.search(p, availability_text)]
     bedrooms = [name for name, patterns in BEDROOM_PATTERNS.items() if any(re.search(p, lowered) for p in patterns)]
     rents = extract_numbers(r"\$\s*([0-9][0-9,]{2,5})(?:\s*(?:/|per)\s*month|\s*monthly)?", text)
     sqft = extract_numbers(r"([0-9]{3,4})\s*(?:sq\.?\s*ft\.?|square\s+feet)", text)
